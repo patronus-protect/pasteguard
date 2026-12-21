@@ -8,18 +8,26 @@ PasteGuard's detector combines two independent layers:
 - The **deterministic layer** validates structured values such as email addresses,
   phone numbers, credit cards, IBANs, IP addresses, VAT numbers, and Chinese
   Resident ID numbers.
-- The **semantic backend** detects names, locations, and street addresses.
+- The **semantic backend** detects names, locations, and street addresses
+  (GLiNER) and, optionally, ID numbers and secrets (Patronus).
 
 Changing the backend does not affect deterministic detection.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `DETECTOR_BACKEND` | `gliner` | Semantic backend to load |
-| `DETECTOR_MODEL` | Backend default | Model identifier or local model directory |
+| `DETECTOR_BACKEND` | `gliner` | Semantic backend to load, or a comma-separated list |
+| `DETECTOR_MODEL` | Backend default | Model identifier or local model directory (GLiNER) |
 
-GLiNER is currently the only supported backend. Unknown backends and invalid
-models fail during startup. See [GLiNER](/configuration/gliner) for model and
-tuning options.
+| Backend | Detects | Model |
+|---------|---------|-------|
+| `gliner` | Names, locations, street addresses | `DETECTOR_MODEL` |
+| `patronus` | ID, tax and account numbers, secrets, and the structured types | none, rules ship in the package |
+
+Several backends run side by side when listed together, for example
+`DETECTOR_BACKEND=gliner,patronus`. Their spans are merged like any semantic
+spans: deterministic matches still win, and between semantic spans the longer
+one wins. Unknown or repeated backends and invalid models fail during startup.
+See [GLiNER](/configuration/gliner) and [Patronus](/configuration/patronus).
 
 ## Verify the Backend
 
@@ -44,5 +52,6 @@ The proxy health endpoint on port `3000` reports detector availability. Backend
 identity is available from the detector health endpoint on port `5002`.
 </Note>
 
-The detector loads one model at startup. Restart it after changing backend or
+The detector loads its backends at startup. Restart it after changing backend or
 model settings.
+

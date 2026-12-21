@@ -75,6 +75,7 @@
         "configuration/pii-detection",
         "configuration/semantic-backends",
         "configuration/gliner",
+        "configuration/patronus",
         "configuration/secrets-detection",
         "configuration/logging"
       ]
