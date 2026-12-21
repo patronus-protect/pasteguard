@@ -620,6 +620,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "gliner" },
     { name = "huggingface-hub" },
+    { name = "patronus-ark-core" },
     { name = "phonenumbers" },
     { name = "pydantic" },
     { name = "python-stdnum" },
@@ -648,6 +649,7 @@ requires-dist = [
     { name = "gliner", specifier = ">=0.2.30,<0.3" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27" },
     { name = "huggingface-hub", specifier = ">=1,<2" },
+    { name = "patronus-ark-core", specifier = ">=0.1.21,<0.2" },
     { name = "phonenumbers", specifier = ">=8.13" },
     { name = "pydantic", specifier = ">=2" },
     { name = "pyright", marker = "extra == 'dev'", specifier = ">=1.1" },
@@ -662,6 +664,18 @@ provides-extras = ["dev"]
 
 [package.metadata.requires-dev]
 image = [{ name = "supervisor", specifier = ">=4.3.0" }]
+
+[[package]]
+name = "patronus-ark-core"
+version = "0.1.21"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/e3/fa/19b2b88de1563df082bb86c3dc79e5c3d3bdbb27578ebb8678fdf79c9fa1/patronus_ark_core-0.1.21.tar.gz", hash = "sha256:567c6ddd936e84dd4c49f35bde472afd6b0eb64355bdddf0de7854c93d0d4428", size = 4416404, upload-time = "2026-12-11T07:39:32.929Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/12/d6/ead97fb654008f42b8c26d066c9f5b962622efa19c5a585a46d8efa6110c/patronus_ark_core-0.1.21-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:54a2e6e212155cfe21d73f943021cc344ef20718a1d803c9fff28acfbb4abd9f", size = 18435537, upload-time = "2026-12-11T07:39:18.836Z" },
+    { url = "https://files.pythonhosted.org/packages/7b/48/988eb37d81c5f55cb41d0806fb6d1ac2ff6e28bde14e79ac3738298ecef8/patronus_ark_core-0.1.21-cp311-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:6311c6e46d39d8dde96a9ff6e6c99fbc95e0bd8c46b902d0a42770f18f771656", size = 21657813, upload-time = "2026-12-11T07:39:22.3Z" },
+    { url = "https://files.pythonhosted.org/packages/4d/39/3e13327897394566f00d4d47b2d136a52d8a33da5c0e2763fad63c757095/patronus_ark_core-0.1.21-cp311-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:c1a9c2f1c627a14fbc68038e58a97e5be36536ffb055e2b2629e878f84acb902", size = 20442851, upload-time = "2026-12-11T07:39:26.202Z" },
+    { url = "https://files.pythonhosted.org/packages/a9/02/7ccedea9d0b361f9946f73abe81d334a04033bd076caad9529d385b74110/patronus_ark_core-0.1.21-cp311-abi3-win_amd64.whl", hash = "sha256:261860a378cbdec753bbb846374d83dfec9d3d449bd1ee099e6722662c9eb8e6", size = 17208314, upload-time = "2026-12-11T07:39:30.154Z" },
+]
 
 [[package]]
 name = "phonenumbers"

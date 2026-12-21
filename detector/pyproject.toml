@@ -18,6 +18,7 @@ dependencies = [
     "transformers[sentencepiece]>=5.10.0,<5.23",
     "python-stdnum>=1.20",
     "phonenumbers>=8.13",
+    "patronus-ark-core>=0.1.21,<0.2",
 ]
 
 [project.optional-dependencies]

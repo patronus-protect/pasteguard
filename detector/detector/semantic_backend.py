@@ -22,7 +22,7 @@ from huggingface_hub.utils import (
     validate_repo_id,  # pyright: ignore[reportPrivateImportUsage]
 )
 
-from . import gliner_layer
+from . import gliner_layer, patronus_layer
 from .entities import Span
 
 DEFAULT_BACKEND = "gliner"
@@ -59,9 +59,35 @@ class _FunctionBackend:
 
 
 @dataclass(frozen=True)
+class _CombinedBackend:
+    """Several backends side by side (`DETECTOR_BACKEND=gliner,patronus`).
+
+    Their spans are concatenated; merge() resolves overlaps like any other
+    fuzzy spans. Members are loaded one by one before they are combined.
+    """
+
+    backends: tuple[SemanticBackend, ...]
+
+    @property
+    def name(self) -> str:
+        return ",".join(b.name for b in self.backends)
+
+    @property
+    def model(self) -> str:
+        return ",".join(b.model for b in self.backends)
+
+    def load(self) -> None:
+        pass
+
+    def detect(self, text: str, score_threshold: float = 0.0) -> list[Span]:
+        return [span for b in self.backends for span in b.detect(text, score_threshold)]
+
+
+@dataclass(frozen=True)
 class _BackendDefinition:
     default_model: str
-    resolve_model: Callable[[str, bool, str], str]
+    # None: the backend loads no model, so DETECTOR_MODEL does not apply to it.
+    resolve_model: Callable[[str, bool, str], str] | None
     build: Callable[[str], SemanticBackend]
 
 
@@ -71,6 +97,15 @@ def _build_gliner(model: str) -> SemanticBackend:
         model=model,
         _load_model=gliner_layer.load_model,
         _detect=gliner_layer.detect_gliner,
+    )
+
+
+def _build_patronus(model: str) -> SemanticBackend:
+    return _FunctionBackend(
+        name="patronus",
+        model=model,
+        _load_model=patronus_layer.load,
+        _detect=patronus_layer.detect_patronus,
     )
 
 
@@ -190,8 +225,50 @@ _BACKENDS = {
         default_model=gliner_layer.DEFAULT_MODEL,
         resolve_model=_resolve_gliner_model,
         build=_build_gliner,
-    )
+    ),
+    "patronus": _BackendDefinition(
+        default_model=patronus_layer.MODEL,
+        resolve_model=None,
+        build=_build_patronus,
+    ),
 }
+
+
+def _configured_backends() -> list[str]:
+    """Backend names from DETECTOR_BACKEND, a comma-separated list, validated."""
+    raw = os.environ.get("DETECTOR_BACKEND", DEFAULT_BACKEND) or DEFAULT_BACKEND
+    names = [name.strip() for name in raw.split(",") if name.strip()] or [DEFAULT_BACKEND]
+    for name in names:
+        if name not in _BACKENDS:
+            supported = ", ".join(sorted(_BACKENDS))
+            raise ValueError(f"Unknown DETECTOR_BACKEND {name!r}. Supported backends: {supported}")
+    if len(set(names)) != len(names):
+        raise ValueError(f"DETECTOR_BACKEND lists a backend twice: {raw!r}")
+    return names
+
+
+def _load_backend(name: str) -> SemanticBackend:
+    definition = _BACKENDS[name]
+    if definition.resolve_model is None:
+        selected_model = definition.default_model
+    else:
+        configured_model, model_source = _configured_model()
+        selected_model = configured_model or definition.default_model
+        selected_model = definition.resolve_model(
+            selected_model,
+            configured_model is None or selected_model == definition.default_model,
+            model_source,
+        )
+
+    backend = definition.build(selected_model)
+    try:
+        backend.load()
+    except Exception as exc:
+        raise RuntimeError(
+            f"Failed to load semantic backend {backend.name!r} "
+            f"with model {backend.model!r}: {type(exc).__name__}: {exc}"
+        ) from exc
+    return backend
 
 
 def load_semantic_backend() -> SemanticBackend:
@@ -204,30 +281,9 @@ def load_semantic_backend() -> SemanticBackend:
         if _backend is not None:
             return _backend
 
-        backend_name = os.environ.get("DETECTOR_BACKEND", DEFAULT_BACKEND) or DEFAULT_BACKEND
-        definition = _BACKENDS.get(backend_name)
-        if definition is None:
-            supported = ", ".join(sorted(_BACKENDS))
-            raise ValueError(
-                f"Unknown DETECTOR_BACKEND {backend_name!r}. Supported backends: {supported}"
-            )
-
-        configured_model, model_source = _configured_model()
-        selected_model = configured_model or definition.default_model
-        selected_model = definition.resolve_model(
-            selected_model,
-            configured_model is None or selected_model == definition.default_model,
-            model_source,
-        )
-
-        backend = definition.build(selected_model)
-        try:
-            backend.load()
-        except Exception as exc:
-            raise RuntimeError(
-                f"Failed to load semantic backend {backend.name!r} "
-                f"with model {backend.model!r}: {type(exc).__name__}: {exc}"
-            ) from exc
+        names = _configured_backends()
+        backends = [_load_backend(name) for name in names]
+        backend = backends[0] if len(backends) == 1 else _CombinedBackend(tuple(backends))
 
         _backend = backend
         return backend

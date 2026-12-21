@@ -1,0 +1,43 @@
+---
+title: Patronus
+description: National ID, tax and account numbers and secrets, beside GLiNER
+---
+
+[patronus-ark-core](https://pypi.org/project/patronus-ark-core/) (MIT) is an
+optional [semantic backend](/configuration/semantic-backends). It is rule-based:
+no model download, about a millisecond per text on CPU. It finds the types
+PasteGuard already has, about a hundred national ID, tax, health and account
+numbers, and eight kinds of secrets. It does not find names or places, so run
+it beside GLiNER:
+
+```bash
+DETECTOR_BACKEND=gliner,patronus
+```
+
+`/health` then reports `"backend": "gliner,patronus"`.
+
+Patronus decides on its own what to report, so `score_threshold` does not
+apply to its spans.
+
+## Entity Types
+
+Types PasteGuard already has keep their names (`EMAIL_ADDRESS`,
+`PHONE_NUMBER`, `CREDIT_CARD`, `IBAN_CODE`, `IP_ADDRESS`, `VAT_CODE`), so the
+default `pii_detection.entities` uses the backend right away. Other types are
+masked once you list them, for example:
+
+```yaml
+pii_detection:
+  entities:
+    # ...the defaults, then:
+    - API_KEY
+    - CLOUD_KEY
+    - SECRET_TOKEN
+    - CREDENTIAL
+    - PRIVATE_KEY
+    - PAYMENT_KEY
+    - CRYPTO_KEY
+    - PASSWORD_HASH
+    - TAX_NUMBER_DE
+    - NHS_NUMBER
+```

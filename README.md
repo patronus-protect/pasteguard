@@ -151,7 +151,8 @@ Every request is logged with masking details. See what was detected, what was ma
 ## How Detection Works
 
 The detector combines checksums and format checks for structured values with a
-semantic backend for names and places. GLiNER is currently the only backend.
+semantic backend for names and places. GLiNER is the default backend; the
+optional Patronus backend runs beside it for ID numbers and secrets.
 See [Semantic Backends](https://pasteguard.com/docs/configuration/semantic-backends).
 
 ## Tech Stack
